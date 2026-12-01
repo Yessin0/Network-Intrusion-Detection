@@ -1,12 +1,24 @@
+# Virtual env & caches
 env/
+.venv/
 __pycache__/
 .pytest_cache/
+.ipynb_checkpoints/
+.env
+
+# Experiment tracking & frontend
 mlruns/
 mlflow.db
 node_modules/
-.ipynb_checkpoints/
-data/
+frontend/dist/
+
+# Data & models (ignore contents, keep .gitkeep and .dvc files)
+data/raw/*
+data/interim/*
+data/processed/*
+data/external/*
+models/*
 !data/**/.gitkeep
-models/
 !models/.gitkeep
-.env 
+!*.dvc
+!data/**/*.dvc
