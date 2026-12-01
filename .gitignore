@@ -1,6 +1,12 @@
-data/
-models/
 env/
 __pycache__/
 .pytest_cache/
 mlruns/
+mlflow.db
+node_modules/
+.ipynb_checkpoints/
+data/
+!data/**/.gitkeep
+models/
+!models/.gitkeep
+.env 
