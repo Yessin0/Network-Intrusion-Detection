@@ -23,24 +23,37 @@ Instructor: Haythem Ghazouani.
 
 - **Name:** UNSW-NB15 (UNSW Canberra Cyber Range Lab).
 - **Source:** Kaggle copy (`mrwellsdavid/unsw-nb15`). Original reference: Moustafa, N. and Slay, J., "UNSW-NB15: a comprehensive data set for network intrusion detection systems", MilCIS 2015.
-- **Files used:** `UNSW_NB15_training-set.csv` and `UNSW_NB15_testing-set.csv`.
+- **Files used:** `UNSW_NB15_training-set.csv` (82,332 flows) and `UNSW_NB15_testing-set.csv` (175,341 flows), merged into 257,673 flows and re-split by us.
 - **Features:** about 40 flow-level features (durations, packet and byte counts, rates, TTL, TCP timing, connection counters) and three categorical features (`proto`, `service`, `state`).
 - **Excluded from features:** `id` (identifier) and `attack_cat` (it leaks the target).
-- **Class balance:** attacks outnumber normal traffic in the combined data. The training set is undersampled with K-means, see below.
+- **Class balance:** in the raw merged data attacks outnumber normal traffic almost 2:1 (164,673 attack vs. 93,000 normal), and the two official files have different class mixes (55% vs. 68% attack). About 37% of the rows are exact duplicates.
+- **After cleaning:** 154,098 flows, 85,722 normal (55.6%) and 68,376 attack (44.4%). Attack families are imbalanced: Exploits 25,825, Fuzzers 19,408, Reconnaissance 8,664, Generic 7,326, DoS 4,304, Shellcode 1,451, Analysis 810, Backdoor 425, Worms 163.
+
+### Data cleaning
+
+| Step | Rows | Normal | Attack |
+|------|------|--------|--------|
+| Merged raw files | 257,673 | 93,000 | 164,673 |
+| After removing exact duplicates and rows with conflicting labels | 154,098 | 85,722 | 68,376 |
+
+- **Duplicates:** rows with identical features and label (ignoring `id` and `attack_cat`) are kept once. They would otherwise land in both train and test and inflate scores.
+- **Conflicting labels:** 414 rows had identical features but different labels, so they were removed.
+- **Limitation:** some flows appear under different `attack_cat` values with identical features, so the attack family is ambiguous for those. This does not affect the binary task.
 
 > The raw data is not stored in Git. It is versioned with DVC (see [Data](#data)).
 
 ## Methodology
 
 1. **Problem framing and EDA:** distributions, skew and outliers, correlations, class balance.
-2. **Preprocessing:** `log1p` on skewed numeric features, `StandardScaler`, `OneHotEncoder` for categoricals, all inside a scikit-learn `Pipeline` with `ColumnTransformer` to prevent leakage.
-3. **Splitting:** stratified train/test split with `random_state=42`. The test set keeps its natural class distribution.
-4. **Class balancing:** K-means-based undersampling of the attack class, applied to the **training set only**.
-5. **Feature engineering:** `bytes_ratio`, `pkts_ratio`, `bytes_per_pkt` and `ttl_diff` (to be validated).
-6. **Baseline models (4):** Logistic Regression, KNN, Random Forest, XGBoost or LightGBM, compared with stratified 5-fold cross-validation.
-7. **Tuning:** `RandomizedSearchCV` then `GridSearchCV` on the best two models.
-8. **Interpretation:** feature importances, permutation importance, partial dependence plots.
-9. **Unsupervised extension (2):** PCA for visualization and K-means or DBSCAN for structure and anomaly analysis.
+2. **Cleaning:** merge the training and testing files, remove duplicates and conflicting rows (see above).
+3. **Preprocessing:** `log1p` on skewed numeric features, `StandardScaler`, `OneHotEncoder` for categoricals, all inside a scikit-learn `Pipeline` with `ColumnTransformer` to prevent leakage.
+4. **Splitting:** stratified train/test split with `random_state=42`. The test set keeps its natural class distribution.
+5. **Class balancing (experiment):** K-means-based undersampling of one class, applied to the **training set only**. Compared against training on the full cleaned data. The target class and size are still to be confirmed.
+6. **Feature engineering:** `bytes_ratio`, `pkts_ratio`, `bytes_per_pkt` and `ttl_diff` (to be validated).
+7. **Baseline models (4):** Logistic Regression, KNN, Random Forest, XGBoost or LightGBM, compared with stratified 5-fold cross-validation.
+8. **Tuning:** `RandomizedSearchCV` then `GridSearchCV` on the best two models.
+9. **Interpretation:** feature importances, permutation importance, partial dependence plots.
+10. **Unsupervised extension (2):** PCA for visualization and K-means or DBSCAN for structure and anomaly analysis.
 
 ## Results
 
@@ -82,7 +95,7 @@ Based on the Cookiecutter Data Science template, with two extra folders for the 
 ### 1. Environment
 
 ```bash
-git clone https://github.com/Yessin0/Network-Intrusion-Detection
+git clone <repo-url>
 cd <repo-name>
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
